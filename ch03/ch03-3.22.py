@@ -1,11 +1,13 @@
 import asyncio
+import json
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from mcp.types import TextContent
+from mcp.types import TextContent, Tool
+from tool_definition import format_tool_definition
 
 # Load TAVILY_API_KEY from .env in the parent directory (repository root)
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -15,6 +17,14 @@ server_params = StdioServerParameters(
     args=["-y", "tavily-mcp@latest"],
     env={"TAVILY_API_KEY": os.environ["TAVILY_API_KEY"]},
 )
+
+
+def mcp_tools_to_openai(tools: list[Tool]) -> list[dict]:
+    """Convert MCP tool definitions into the OpenAI function-calling format."""
+    return [
+        format_tool_definition(tool.name, tool.description or "", tool.inputSchema)
+        for tool in tools
+    ]
 
 
 async def main():
@@ -31,6 +41,11 @@ async def main():
         print("Available tools:")
         for tool in tools.tools:
             print(f"  - {tool.name}: {(tool.description or '').splitlines()[0]}")
+
+        # Convert the tools to the OpenAI format so an LLM can use them
+        openai_tools = mcp_tools_to_openai(tools.tools)
+        print("\nTools in OpenAI format:")
+        print(json.dumps(openai_tools, indent=2))
 
         # Perform a search
         search_tool = "tavily_search"
