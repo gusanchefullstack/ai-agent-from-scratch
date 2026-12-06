@@ -1,7 +1,8 @@
 import os
 
 from dotenv import load_dotenv
-from tavily import TavilyClient
+from tavily import TavilyClient  # type: ignore[import-untyped]
+
 
 load_dotenv()
 
@@ -24,7 +25,3 @@ def search_web(
         return response.get("results")
     except Exception as e:
         return f"Error: Search failed - {e}"
-
-
-answer = search_web("Current president of Colombia")
-print(answer)
